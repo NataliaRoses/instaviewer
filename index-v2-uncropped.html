@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Instagram • Reels</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: #000;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 16px 12px;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent);
+      pointer-events: none;
+    }
+
+    .reels-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .camera-btn {
+      pointer-events: auto;
+      background: none;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Media Stage */
+    .media-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #0b0b0b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    video#reelVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain; /* Preserve the full 3:4 video without cropping. */
+      display: none;
+    }
+
+    #telegramContainer {
+      width: 100%;
+      height: 100%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      padding: 60px 8px 90px;
+      overflow-y: auto;
+    }
+
+    #telegramContainer iframe {
+      max-width: 100% !important;
+      border-radius: 12px;
+    }
+
+    /* Double-Tap Heart */
+    .heart-burst {
+      position: absolute;
+      width: 96px;
+      height: 96px;
+      pointer-events: none;
+      z-index: 30;
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+    }
+
+    .heart-burst.animate {
+      animation: burst 0.75s cubic-bezier(0.17, 0.89, 0.32, 1.49) forwards;
+    }
+
+    @keyframes burst {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0.95; }
+      30% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+      65% { transform: translate(-50%, -50%) scale(0.95); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.3); opacity: 0; }
+    }
+
+    /* Mute Badge */
+    .mute-pill {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 25;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .mute-pill.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Bottom Gradient Overlay */
+    .bottom-gradient {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 220px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.25) 60%, transparent);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Right Action Rail */
+    .action-rail {
+      position: absolute;
+      right: 12px;
+      bottom: 24px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .action-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .action-btn svg {
+      width: 28px;
+      height: 28px;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+      transition: transform 0.15s ease;
+    }
+
+    .action-btn:active svg {
+      transform: scale(0.85);
+    }
+
+    .liked svg {
+      fill: #ff3040;
+      stroke: #ff3040;
+    }
+
+    .audio-disc {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 2px solid #fff;
+      background: linear-gradient(135deg, #27272a, #52525b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+      margin-top: 4px;
+    }
+
+    /* Bottom Left Info */
+    .reel-info {
+      position: absolute;
+      left: 14px;
+      right: 72px;
+      bottom: 24px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .author-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3f3f46, #18181b);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f4f4f5;
+      flex-shrink: 0;
+    }
+
+    .username {
+      font-size: 14px;
+      font-weight: 700;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .follow-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .follow-btn.following {
+      border-color: rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .caption {
+      font-size: 13.5px;
+      line-height: 1.35;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+    }
+
+    .audio-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0.95;
+    }
+
+    /* Comments Drawer */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .comments-drawer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 62%;
+      background: #1c1c1e;
+      border-top-left-radius: 16px;
+      border-top-right-radius: 16px;
+      z-index: 45;
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .comments-drawer.open {
+      transform: translateY(0);
+    }
+
+    .drawer-handle {
+      width: 36px;
+      height: 4px;
+      background: #52525b;
+      border-radius: 4px;
+      margin: 10px auto 8px;
+    }
+
+    .drawer-header {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #2c2c2e;
+    }
+
+    .comments-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .comment-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .comment-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #27272a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      color: #d4d4d8;
+    }
+
+    .comment-body {
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .comment-meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+
+    .comment-user {
+      font-weight: 700;
+    }
+
+    .comment-time {
+      color: #8e8e93;
+      font-size: 12px;
+    }
+
+    /* Hidden Link Editor Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-card h3 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-card p {
+      font-size: 12px;
+      color: #a1a1aa;
+      line-height: 1.4;
+    }
+
+    .modal-input {
+      width: 100%;
+      background: #09090b;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      color: #fff;
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+      user-select: text;
+    }
+
+    .modal-warning {
+      display: none;
+      font-size: 12px;
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      line-height: 1.35;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: #fff;
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #27272a;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px;
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .btn-close {
+      background: none;
+      color: #a1a1aa;
+      border: none;
+      padding: 6px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <div class="top-bar">
+      <div class="reels-title" id="reelsTitle">Reels</div>
+      <button class="camera-btn" aria-label="Camera">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Video / Telegram Embed Stage -->
+    <div class="media-stage" id="mediaStage">
+      <video id="reelVideo" playsinline autoplay loop muted></video>
+      <div id="telegramContainer"></div>
+
+      <!-- Double-tap Heart -->
+      <svg class="heart-burst" id="heartBurst" viewBox="0 0 24 24" fill="#ff3040">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+
+      <!-- Mute Pill -->
+      <div class="mute-pill" id="mutePill">
+        <svg id="muteIcon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"></svg>
+      </div>
+    </div>
+
+    <div class="bottom-gradient"></div>
+
+    <!-- Right Action Buttons -->
+    <div class="action-rail">
+      <button class="action-btn" id="likeBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+        <span id="likeCount">1K</span>
+      </button>
+
+      <button class="action-btn" id="commentBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+        </svg>
+        <span id="commentCount">7</span>
+      </button>
+
+      <button class="action-btn" id="shareBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+        <span id="shareCount">4</span>
+      </button>
+
+      <button class="action-btn" aria-label="More">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="5" r="2"></circle>
+          <circle cx="12" cy="12" r="2"></circle>
+          <circle cx="12" cy="19" r="2"></circle>
+        </svg>
+      </button>
+
+      <div class="audio-disc" id="audioDisc">AA</div>
+    </div>
+
+    <!-- Bottom Left Info -->
+    <div class="reel-info">
+      <div class="author-row">
+        <div class="avatar" id="avatarEl">AA</div>
+        <div class="username" id="usernameEl">ayyo_ai</div>
+        <button class="follow-btn" id="followBtn">Follow</button>
+      </div>
+      <div class="caption" id="captionEl">Wait for the end 😂</div>
+      <div class="audio-row">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M9 18V5l12-2v13"></path>
+          <circle cx="6" cy="18" r="3"></circle>
+          <circle cx="18" cy="16" r="3"></circle>
+        </svg>
+        <span id="audioTrackEl">ayyo_ai • Original audio</span>
+      </div>
+    </div>
+
+    <!-- Comments Drawer -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <div class="comments-drawer" id="commentsDrawer">
+      <div class="drawer-handle"></div>
+      <div class="drawer-header">Comments</div>
+      <div class="comments-list" id="commentsList"></div>
+    </div>
+  </div>
+
+  <!-- Hidden Link Editor Modal (Tap "Reels" 5x or press Ctrl+Shift+L) -->
+  <div class="modal-overlay" id="editorModal">
+    <div class="modal-card">
+      <h3>Set Reel Video Link</h3>
+      <p>Paste a direct <b>.mp4</b> link (best full-screen look) or a public Telegram post link (<b>https://t.me/channel/id</b>).</p>
+      <input type="text" class="modal-input" id="linkInput" placeholder="https://t.me/OnlyFalse2/9" />
+      <div class="modal-warning" id="privateWarning">
+        ⚠️ That's a <b>private</b> Telegram link (contains <code>/c/</code>). Telegram blocks embedding private posts on external sites. Forward it to a public channel or use a direct .mp4 link.
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="saveLinkBtn">Save & Load Video</button>
+        <button class="btn-secondary" id="copyShareBtn">Copy Shareable Prank Link (?v=...)</button>
+        <button class="btn-close" id="closeModalBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const REEL_CONFIG = {
+      username: "ayyo_ai",
+      avatarInitials: "AA",
+      caption: "Wait for the end 😂",
+      audioTrack: "ayyo_ai • Original audio",
+      likes: 1024,
+      comments: [
+        { user: "rahul_k", time: "2h", text: "Bro what did I just watch 😭" },
+        { user: "arjun.m", time: "3h", text: "Not me actually waiting till the end" },
+        { user: "neha_s", time: "5h", text: "Send this to someone right now 😂" },
+        { user: "vijay_r", time: "6h", text: "You got me good" },
+        { user: "dev.p", time: "8h", text: "Literally fell for it" },
+        { user: "meera_j", time: "1d", text: "Why does this look so real lol" },
+        { user: "sam_09", time: "1d", text: "Classic" }
+      ],
+      shares: 4,
+      videoUrl: "",
+      telegramPostUrl: "https://t.me/OnlyFalse2/9"
+    };
+
+    // Populate UI
+    document.getElementById("usernameEl").textContent = REEL_CONFIG.username;
+    document.getElementById("avatarEl").textContent = REEL_CONFIG.avatarInitials;
+    document.getElementById("audioDisc").textContent = REEL_CONFIG.avatarInitials;
+    document.getElementById("captionEl").textContent = REEL_CONFIG.caption;
+    document.getElementById("audioTrackEl").textContent = REEL_CONFIG.audioTrack;
+    document.getElementById("commentCount").textContent = REEL_CONFIG.comments.length;
+    document.getElementById("shareCount").textContent = REEL_CONFIG.shares;
+
+    const commentsList = document.getElementById("commentsList");
+    REEL_CONFIG.comments.forEach(c => {
+      const item = document.createElement("div");
+      item.className = "comment-item";
+      item.innerHTML = `
+        <div class="comment-avatar">${c.user.slice(0, 2).toUpperCase()}</div>
+        <div class="comment-body">
+          <div class="comment-meta">
+            <span class="comment-user">${c.user}</span>
+            <span class="comment-time">${c.time}</span>
+          </div>
+          <div>${c.text}</div>
+        </div>
+      `;
+      commentsList.appendChild(item);
+    });
+
+    function formatCount(num) {
+      if (num >= 1000) return (num / 1000).toFixed(num % 1000 === 0 ? 0 : 1).replace(/\.0$/, "") + "K";
+      return String(num);
+    }
+
+    let likeCount = REEL_CONFIG.likes;
+    let isLiked = false;
+    const likeBtn = document.getElementById("likeBtn");
+    const likeCountEl = document.getElementById("likeCount");
+    likeCountEl.textContent = formatCount(likeCount);
+
+    function toggleLike(forceLike = false) {
+      if (forceLike && isLiked) return;
+      isLiked = forceLike ? true : !isLiked;
+      likeCount += isLiked ? 1 : -1;
+      likeBtn.classList.toggle("liked", isLiked);
+      likeCountEl.textContent = formatCount(likeCount);
+    }
+
+    likeBtn.addEventListener("click", () => toggleLike(false));
+
+    // Follow button
+    const followBtn = document.getElementById("followBtn");
+    followBtn.addEventListener("click", () => {
+      const following = followBtn.classList.toggle("following");
+      followBtn.textContent = following ? "Following" : "Follow";
+    });
+
+    // Comments Drawer
+    const drawer = document.getElementById("commentsDrawer");
+    const backdrop = document.getElementById("drawerBackdrop");
+    document.getElementById("commentBtn").addEventListener("click", () => {
+      drawer.classList.add("open");
+      backdrop.classList.add("open");
+    });
+    backdrop.addEventListener("click", () => {
+      drawer.classList.remove("open");
+      backdrop.classList.remove("open");
+    });
+
+    // Share button feedback
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+      } catch (e) {}
+    });
+
+    // Local video loader: always play RS.mp4 from this HTML file's folder.
+    const videoEl = document.getElementById("reelVideo");
+    const tgContainer = document.getElementById("telegramContainer");
+
+    function loadMedia() {
+      tgContainer.style.display = "none";
+      tgContainer.innerHTML = "";
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.src = new URL("RS.mp4", window.location.href).href;
+      videoEl.style.display = "block";
+      videoEl.load();
+      videoEl.play().catch(() => {
+        // Autoplay may be blocked until the user interacts with the page.
+      });
+    }
+
+    loadMedia();
+
+    // Double-tap heart & single-tap mute for direct video
+    let lastTap = 0;
+    const stage = document.getElementById("mediaStage");
+    const heartBurst = document.getElementById("heartBurst");
+    const mutePill = document.getElementById("mutePill");
+    const muteIcon = document.getElementById("muteIcon");
+    let muteTimer;
+
+    function showMuteIcon(muted) {
+      muteIcon.innerHTML = muted
+        ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>'
+        : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>';
+      mutePill.classList.add("show");
+      clearTimeout(muteTimer);
+      muteTimer = setTimeout(() => mutePill.classList.remove("show"), 750);
+    }
+
+    stage.addEventListener("click", (e) => {
+      if (tgContainer.style.display === "flex") return;
+      const now = Date.now();
+      if (now - lastTap < 280) {
+        const rect = stage.getBoundingClientRect();
+        heartBurst.style.left = `${e.clientX - rect.left}px`;
+        heartBurst.style.top = `${e.clientY - rect.top}px`;
+        heartBurst.classList.remove("animate");
+        void heartBurst.offsetWidth;
+        heartBurst.classList.add("animate");
+        toggleLike(true);
+      } else {
+        videoEl.muted = !videoEl.muted;
+        showMuteIcon(videoEl.muted);
+      }
+      lastTap = now;
+    });
+
+    // Hidden Link Editor (Tap "Reels" 5x quickly or Ctrl+Shift+L)
+    const editorModal = document.getElementById("editorModal");
+    const linkInput = document.getElementById("linkInput");
+    const privateWarning = document.getElementById("privateWarning");
+    let titleTaps = 0;
+    let tapReset;
+
+    function openEditor() {
+      linkInput.value = localStorage.getItem("ayyo_ai_reel_url") || initialUrl || "";
+      privateWarning.style.display = linkInput.value.includes("t.me/c/") ? "block" : "none";
+      editorModal.classList.add("open");
+    }
+
+    document.getElementById("reelsTitle").addEventListener("click", () => {
+      titleTaps++;
+      clearTimeout(tapReset);
+      if (titleTaps >= 5) {
+        titleTaps = 0;
+        openEditor();
+      } else {
+        tapReset = setTimeout(() => { titleTaps = 0; }, 1200);
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        openEditor();
+      }
+    });
+
+    linkInput.addEventListener("input", () => {
+      privateWarning.style.display = linkInput.value.includes("t.me/c/") ? "block" : "none";
+    });
+
+    document.getElementById("saveLinkBtn").addEventListener("click", () => {
+      loadMedia();
+      editorModal.classList.remove("open");
+    });
+
+    document.getElementById("copyShareBtn").addEventListener("click", async () => {
+      const val = linkInput.value.trim();
+      if (!val) return;
+      const shareUrl = `${window.location.origin}${window.location.pathname}?v=${encodeURIComponent(val)}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        document.getElementById("copyShareBtn").textContent = "Copied!";
+        setTimeout(() => {
+          document.getElementById("copyShareBtn").textContent = "Copy Shareable Prank Link (?v=...)";
+        }, 1500);
+      } catch (e) {}
+    });
+
+    document.getElementById("closeModalBtn").addEventListener("click", () => {
+      editorModal.classList.remove("open");
+    });
+  </script>
+</body>
+</html>
